@@ -1,5 +1,3 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -9,13 +7,25 @@ public class MusicVolume : MonoBehaviour
 
     void Start()
     {
-        gameObject.GetComponent<Slider>().value = 0.5f;
-        musicPlayer.GetComponent<AudioSource>().volume = gameObject.GetComponent<Slider>().value;
+        float saved = PlayerPrefs.GetFloat(MainMenu.MusicVolumeKey, 0.5f);
+        var slider = gameObject.GetComponent<Slider>();
+        if (slider != null) slider.value = saved;
+        if (musicPlayer != null)
+        {
+            var src = musicPlayer.GetComponent<AudioSource>();
+            if (src != null) src.volume = saved;
+        }
     }
 
-    // Start is called before the first frame update
     public void ChangeVolume()
     {
-        musicPlayer.GetComponent<AudioSource>().volume = gameObject.GetComponent<Slider>().value;
+        float val = gameObject.GetComponent<Slider>().value;
+        PlayerPrefs.SetFloat(MainMenu.MusicVolumeKey, val);
+        PlayerPrefs.Save();
+        if (musicPlayer != null)
+        {
+            var src = musicPlayer.GetComponent<AudioSource>();
+            if (src != null) src.volume = val;
+        }
     }
 }

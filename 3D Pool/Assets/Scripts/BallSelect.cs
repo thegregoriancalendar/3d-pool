@@ -1,7 +1,4 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.UIElements;
 
 public class BallSelect : MonoBehaviour
 {
@@ -13,11 +10,12 @@ public class BallSelect : MonoBehaviour
     public GameObject leftArrow;
     public GameObject rightArrow;
 
-    public float botMovementDamping = 1f;
-    public float botTolerance = 0.04f; // angular tolerance for bot to stop rotating (in something that isn't degrees)
+    public float botMovementDamping = 4f;
+    public float botToleranceDegrees = 1.5f;
 
     private void OnMouseDown()
     {
+        if (StateHandler.singlePlayer && !StateHandler.player1Turn) return;
         selectTheBall();
     }
 
@@ -37,53 +35,45 @@ public class BallSelect : MonoBehaviour
 
     public bool botMove(Vector3 directionVector)
     {
-        // direction is in radians
-        //Vector3 directionVector = new Vector3(Mathf.Sin(direction), 0, Mathf.Cos(direction));
-        //Debug.Log(direction.ToString() + " " + directionVector.ToString());
+        directionVector.y = 0f;
+        if (directionVector.sqrMagnitude < 1e-6f)
+        {
+            directionVector = Vector3.forward;
+        }
+        Vector3 targetDir = directionVector.normalized;
 
         Quaternion leftOffset = Quaternion.Euler(90, 180, 180);
         Quaternion rightOffset = Quaternion.Euler(-90, 0, 180);
+        Quaternion targetRot = Quaternion.LookRotation(targetDir, Vector3.up);
 
-        // gets appropriate rotation using slerp then bases position and everything off of that
-        transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(directionVector), Time.deltaTime * botMovementDamping);
-        //transform.rotation = Quaternion.LookRotation(directionVector);
+        float speed = Mathf.Max(botMovementDamping, 1f) * 90f;
+        transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRot, Time.deltaTime * speed);
 
-        Vector3 lookDirection = new Vector3(Mathf.Sin(Mathf.Deg2Rad * transform.rotation.eulerAngles.y), 0, Mathf.Cos(Mathf.Deg2Rad * transform.rotation.eulerAngles.y));
+        Vector3 lookDirection = transform.forward;
+        lookDirection.y = 0f;
+        if (lookDirection.sqrMagnitude < 1e-6f) lookDirection = Vector3.forward;
+        lookDirection.Normalize();
+
         Ray positionRay = new Ray(transform.position, lookDirection);
 
-        rightArrow.transform.rotation = transform.rotation * rightOffset;
-        leftArrow.transform.rotation = transform.rotation * leftOffset;
-
-        rightArrow.transform.position = positionRay.GetPoint(-ArrowDrag.arrowDistance);
-        leftArrow.transform.position = positionRay.GetPoint(-ArrowDrag.arrowDistance);
-
-        rightArrow.GetComponent<ArrowDrag>().updatePathPlanner();
-
-        //Debug.Log(Vector3.Dot(directionVector, lookDirection));
-        //Debug.Log(directionVector.magnitude * lookDirection.magnitude);
-
-        if (Mathf.Abs(Vector3.Dot(directionVector, lookDirection) - directionVector.magnitude * lookDirection.magnitude) < botTolerance)
+        if (rightArrow != null)
         {
+            rightArrow.transform.rotation = transform.rotation * rightOffset;
+            rightArrow.transform.position = positionRay.GetPoint(-ArrowDrag.arrowDistance);
+            rightArrow.GetComponent<ArrowDrag>().updatePathPlanner();
+        }
+        if (leftArrow != null)
+        {
+            leftArrow.transform.rotation = transform.rotation * leftOffset;
+            leftArrow.transform.position = positionRay.GetPoint(-ArrowDrag.arrowDistance);
+        }
+
+        if (Vector3.Angle(lookDirection, targetDir) <= botToleranceDegrees)
+        {
+            transform.rotation = targetRot;
             return true;
         }
 
-        //Debug.Log(transform.rotation.eulerAngles.y);
         return false;
-    }
-
-
-    void OnCollisionEnter(Collision collision)
-    {
-        if (StateHandler.xiJinping.Contains(collision.gameObject))
-        {
-            GameObject miniPing = Instantiate(collision.gameObject, collision.transform.position += new Vector3(1, 0, 1), Quaternion.identity);
-            Destroy(miniPing.GetComponent<BallSelect>());
-            StateHandler.xiJinping.Add(miniPing);
-
-            GameObject miniPing2 = Instantiate(collision.gameObject, collision.transform.position += new Vector3(-1, 0, -1), Quaternion.identity);
-            Destroy(miniPing2.GetComponent<BallSelect>());
-            StateHandler.xiJinping.Add(miniPing2);
-
-        }
     }
 }

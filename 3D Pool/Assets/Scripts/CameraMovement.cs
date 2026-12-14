@@ -36,8 +36,10 @@ public class CameraMovement : MonoBehaviour
 
     private void Start()
     {
-        camPoses[0] = new Pose(new Vector3(0, 5, 0), Quaternion.Euler(0, 0, -90)); // track cam
-        camPoses[1] = new Pose(new Vector3(0, 18, 0), Quaternion.Euler(90, 0, -90)); // static cam
+        float trackY = CustomTableData.hasCustomTable ? 7f : 5f;
+        float staticY = CustomTableData.hasCustomTable ? 30f : 18f;
+        camPoses[0] = new Pose(new Vector3(0, trackY, 0), Quaternion.Euler(0, 0, -90)); // track cam
+        camPoses[1] = new Pose(new Vector3(0, staticY, 0), Quaternion.Euler(90, 0, -90)); // static cam
         camPoses[2] = new Pose(gameObject.transform.position, gameObject.transform.rotation); // free cam
 
         camModes[0] = "Track";
@@ -70,13 +72,17 @@ public class CameraMovement : MonoBehaviour
         // other cam logic
         if (currentPose != 2)
         {
-            if (StateHandler.ballsack[0] != null)
+            if (StateHandler.ballsack.Count > 0 && StateHandler.ballsack[0] != null)
             {
                 camPoses[0].rotation = Quaternion.LookRotation(StateHandler.ballsack[0].transform.position - transform.position);
             }
             else
             {
-                camPoses[0].rotation = Quaternion.LookRotation(StateHandler.getFastestBall().transform.position - transform.position);
+                var fastest = StateHandler.getFastestBall();
+                if (fastest != null)
+                {
+                    camPoses[0].rotation = Quaternion.LookRotation(fastest.transform.position - transform.position);
+                }
             }
 
             camPoses[2] = camPoses[0];

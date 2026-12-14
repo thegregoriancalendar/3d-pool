@@ -1,25 +1,39 @@
-using System.Collections;
-using System.Collections.Generic;
-using UnityEngine.UI;
 using UnityEngine;
+using UnityEngine.UI;
 
 public class SFXVolume : MonoBehaviour
 {
-    // Start is called before the first frame update
     void Start()
     {
-        gameObject.GetComponent<Slider>().value = 0.5f;
-        StateHandler.sfxvolume = gameObject.GetComponent<Slider>().value;
-        GameObject.Find("boom").GetComponent<AudioSource>().volume = StateHandler.sfxvolume;
-        GameObject.Find("click").GetComponent<AudioSource>().volume = StateHandler.sfxvolume;
-        GameObject.Find("ding").GetComponent<AudioSource>().volume = StateHandler.sfxvolume;
+        float saved = PlayerPrefs.GetFloat(MainMenu.SfxVolumeKey, 0.5f);
+        var slider = gameObject.GetComponent<Slider>();
+        if (slider != null) slider.value = saved;
+        ApplyVolume(saved);
     }
 
     public void ChangeVolume()
     {
-        StateHandler.sfxvolume = gameObject.GetComponent<Slider>().value;
-        GameObject.Find("boom").GetComponent<AudioSource>().volume = StateHandler.sfxvolume;
-        GameObject.Find("click").GetComponent<AudioSource>().volume = StateHandler.sfxvolume;
-        GameObject.Find("ding").GetComponent<AudioSource>().volume = StateHandler.sfxvolume;
+        float val = gameObject.GetComponent<Slider>().value;
+        PlayerPrefs.SetFloat(MainMenu.SfxVolumeKey, val);
+        PlayerPrefs.Save();
+        ApplyVolume(val);
+    }
+
+    private void ApplyVolume(float val)
+    {
+        StateHandler.sfxvolume = val;
+        SetSourceVolume("boom", val);
+        SetSourceVolume("click", val);
+        SetSourceVolume("ding", val);
+    }
+
+    private void SetSourceVolume(string objName, float val)
+    {
+        var obj = GameObject.Find(objName);
+        if (obj != null)
+        {
+            var src = obj.GetComponent<AudioSource>();
+            if (src != null) src.volume = val;
+        }
     }
 }
